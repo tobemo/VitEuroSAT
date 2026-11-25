@@ -1,5 +1,6 @@
 """Utilities for optimizing datasets with litdata."""
 
+from pathlib import Path
 from typing import Any
 
 from litdata import optimize
@@ -14,6 +15,9 @@ def optimize_dataset(
 ) -> None:
     if chunk_size < 1:
         raise ValueError("chunk_size must be positive.")
+
+    if not overwrite and (Path(output_dir) / "index.json").is_file():
+        return
 
     optimize(
         fn=dataset.__getitem__,
