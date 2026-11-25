@@ -220,7 +220,7 @@ class EuroSATDataModule(_EuroSATBaseDataModule):
             pin_memory=self.hparams.pin_memory,
             shuffle=shuffle,
             drop_last=False,
-            **self._loader_kwargs(collate_fn),
+            collate_fn=collate_fn,
         )
 
 
@@ -316,5 +316,5 @@ class EuroSATOptimizedDataModule(_EuroSATBaseDataModule):
             pin_memory=self.hparams.pin_memory,
             shuffle=shuffle,
             drop_last=False,
-            **self._loader_kwargs(self.collate_fn or collate_fn),
+            collate_fn=collate_fn,
         )
