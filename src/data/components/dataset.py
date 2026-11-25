@@ -18,6 +18,10 @@ def pre_download_dataset(root: str = ROOT) -> None:
     _ = EuroSAT(root=root, download=True)
 
 
+def long_target_transform(label: int) -> torch.Tensor:
+    return torch.tensor(label, dtype=torch.long)
+
+
 class EuroSATDataset(Dataset):
     def __init__(
         self,
@@ -35,7 +39,7 @@ class EuroSATDataset(Dataset):
             root=root,
             download=download,
             transform=transform if transform is not None else transforms.ToTensor(),
-            target_transform=lambda label: torch.tensor(label, dtype=torch.long),
+            target_transform=long_target_transform,
         )
 
         self.classes: list[str] = self.dataset.classes
