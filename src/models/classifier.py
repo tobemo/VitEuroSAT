@@ -39,9 +39,11 @@ class HFViTClassificationModule(LightningModule):
         elif label2id is None:
             label2id = {str(label): int(idx) for idx, label in id2label.items()}
 
+        # id-label
         id2label_int = {int(k): str(v) for k, v in id2label.items()}
         label2id_str = {str(k): int(v) for k, v in label2id.items()}
 
+        # auto-load model using hugging face
         config = AutoConfig.from_pretrained(model_id)
         config.id2label = id2label_int
         config.label2id = label2id_str
@@ -123,7 +125,7 @@ class HFViTClassificationModule(LightningModule):
         self.model.load_state_dict(loaded, strict=False)
 
     def forward(self, pixel_values: torch.Tensor) -> Any:
-        return self.model(pixel_values=pixel_values)
+        return self.model(pixel_values=pixel_values, interpolate_pos_encoding=True)
 
     def _shared_step(
         self, batch: dict[str, torch.Tensor], stage: Literal["train", "val", "test"]
