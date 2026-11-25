@@ -1,14 +1,8 @@
 """Utilities for optimizing datasets with litdata."""
 
-from collections.abc import Iterator
 from typing import Any
 
 from litdata import optimize
-
-
-def iter_dataset(dataset: Any) -> Iterator[Any]:
-    for idx in range(len(dataset)):
-        yield dataset[idx]
 
 
 def optimize_dataset(
@@ -22,8 +16,8 @@ def optimize_dataset(
         raise ValueError("chunk_size must be positive.")
 
     optimize(
-        fn=iter_dataset,
-        inputs=[dataset],
+        fn=dataset.__getitem__,
+        inputs=list(range(len(dataset))),
         output_dir=output_dir,
         chunk_size=chunk_size,
         num_workers=num_workers,
