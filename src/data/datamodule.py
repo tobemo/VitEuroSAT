@@ -309,9 +309,9 @@ class EuroSATOptimizedDataModule(_EuroSATBaseDataModule):
 
     def prepare_data(self) -> None:
         """Download and optimize the dataset in a single process."""
-        super().prepare_data()
+        dataset = EuroSATDataset(root=self.hparams.root, download=True)
         optimize_dataset(
-            root=self.hparams.root,
+            dataset=dataset,
             output_dir=self.hparams.optimized_dir,
             chunk_size=self.hparams.chunk_size,
             num_workers=self.hparams.num_workers,
