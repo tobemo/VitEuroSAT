@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from argparse import Namespace
 from typing import Any, Dict, Optional, Tuple
 
 import torch
@@ -96,6 +97,7 @@ class TransformCollator:
 
 
 class _EuroSATBaseDataModule(LightningDataModule):
+    hparams: Namespace  # type: ignore
     NUM_CLASSES = 10
 
     def __init__(
@@ -138,32 +140,6 @@ class _EuroSATBaseDataModule(LightningDataModule):
         """Download the dataset in a single process."""
         pre_download_dataset(root=self.hparams.root)
 
-    def setup(self, stage: Optional[str] = None) -> EuroSATDataset:
-        """Validate batching and load dataset metadata."""
-        self._validate_trainer_batch_size()
-        metadata = EuroSATDataset(root=self.hparams.root, download=False)
-        self.classes = metadata.classes
-        self.id_to_class = metadata.id_to_class
-        self.class_to_id = metadata.class_to_id
-        return metadata
-
-    def _validate_trainer_batch_size(self) -> None:
-        if self.trainer is None:
-            return
-        world_size = self.trainer.world_size
-        if self.hparams.batch_size % world_size != 0:
-            raise RuntimeError(
-                f"Batch size ({self.hparams.batch_size}) is not divisible by "
-                f"the number of devices ({world_size})."
-            )
-        self.batch_size_per_device = self.hparams.batch_size // world_size
-
-    def _loader_kwargs(self, collate_fn: Any) -> Dict[str, Any]:
-        kwargs: Dict[str, Any] = {"collate_fn": collate_fn}
-        if self.hparams.num_workers > 0 and self.hparams.prefetch_factor is not None:
-            kwargs["prefetch_factor"] = self.hparams.prefetch_factor
-        return kwargs
-
     def _make_dataloader(self, dataset: Any, collate_fn: Any, shuffle: bool) -> Any:
         raise NotImplementedError
 
@@ -178,16 +154,6 @@ class _EuroSATBaseDataModule(LightningDataModule):
     def test_dataloader(self) -> Any:
         """Create and return the test dataloader."""
         return self._make_dataloader(self.data_test, self.eval_collate_fn, shuffle=False)
-
-    def teardown(self, stage: Optional[str] = None) -> None:
-        """Clean up after fit, validate, test or predict."""
-
-    def state_dict(self) -> Dict[Any, Any]:
-        """Return the datamodule state to save in checkpoints."""
-        return {}
-
-    def load_state_dict(self, state_dict: Dict[str, Any]) -> None:
-        """Restore the datamodule state from a checkpoint."""
 
 
 class EuroSATDataModule(_EuroSATBaseDataModule):
