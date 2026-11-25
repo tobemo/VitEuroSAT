@@ -33,7 +33,9 @@ def _validate_split(
         raise ValueError("At least two split values must be > 0.")
     normalized = [value / total for value in ratios]
     normalized[-1] = 1.0 - math.fsum(normalized[:-1])
-    return tuple(normalized)
+    out = tuple(normalized)
+    assert len(out) == 3
+    return out
 
 
 def _validated_target_size(image_mode: str) -> int:
