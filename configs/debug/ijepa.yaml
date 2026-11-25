@@ -1,0 +1,42 @@
+# @package _global_
+
+defaults:
+  - override /data: eurosat
+  - override /model: ijepa
+  - override /callbacks: null
+  - override /logger: null
+  - override /trainer: default
+
+task_name: "debug-ijepa"
+tags: ["debug", "ijepa"]
+
+train: true
+test: false
+
+extras:
+  ignore_warnings: False
+  enforce_tags: False
+  print_config: True
+
+data:
+  optimized_dir: ${paths.root_dir}/storage/eurosat_opt_debug_ijepa
+  overwrite: true
+  batch_size: 2
+  num_workers: 0
+  pin_memory: False
+
+model:
+  pretrained: true
+  image_size: 224
+  patch_size: 16
+  interpolate_pos_encoding: true
+
+trainer:
+  accelerator: cpu
+  devices: 1
+  max_epochs: 1
+  limit_train_batches: 2
+  limit_val_batches: 1
+  log_every_n_steps: 1
+  detect_anomaly: false
+  fast_dev_run: false

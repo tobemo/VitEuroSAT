@@ -1,0 +1,39 @@
+# @package _global_
+
+defaults:
+  - override /data: eurosat
+  - override /model: hf_vit_classification
+  - override /callbacks: default
+  - override /trainer: default
+  - override /logger: mlflow
+
+tags: ["eurosat", "baseline", "reference", "hf-vit"]
+task_name: "ref_github_vit"
+seed: 1
+train: true
+test: true
+optimized_metric: "val/loss"
+
+data:
+  batch_size: 64
+
+model:
+  lr: 3.0e-5
+  weight_decay: 0.01
+  max_epochs: 20
+
+callbacks:
+  model_checkpoint:
+    monitor: "val/loss"
+    mode: "min"
+  early_stopping:
+    monitor: "val/loss"
+    mode: "min"
+    patience: 5
+
+trainer:
+  min_epochs: 1
+  max_epochs: 20
+  accelerator: gpu
+  devices: 1
+  precision: "32-true"

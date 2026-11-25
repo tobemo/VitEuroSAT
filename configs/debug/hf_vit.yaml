@@ -1,0 +1,40 @@
+# @package _global_
+
+defaults:
+  - override /data: eurosat
+  - override /model: hf_vit_classification
+  - override /callbacks: null
+  - override /logger: null
+  - override /trainer: default
+
+task_name: "debug-hf-vit"
+tags: ["debug", "baseline", "hf-vit"]
+
+train: true
+test: false
+
+extras:
+  ignore_warnings: False
+  enforce_tags: False
+  print_config: True
+
+data:
+  optimized_dir: ${paths.root_dir}/storage/eurosat_opt_debug_hf_vit
+  overwrite: true
+  batch_size: 8
+  num_workers: 0
+  pin_memory: False
+
+model:
+  pretrained: true
+  max_epochs: 1
+
+trainer:
+  accelerator: cpu
+  devices: 1
+  max_epochs: 1
+  limit_train_batches: 1
+  limit_val_batches: 1
+  log_every_n_steps: 1
+  detect_anomaly: false
+  fast_dev_run: false
