@@ -13,11 +13,8 @@ from torch.utils.data import DataLoader, Dataset, Subset, default_collate
 
 from src.data.components.dataset import EuroSATDataset, pre_download_dataset
 from src.data.components.optimize import optimize_dataset
-from src.data.components.transforms import (
-    IMAGE_MODES,
-    build_eval_transforms,
-    build_train_transforms,
-)
+from src.data.components.transforms import (IMAGE_MODES, build_eval_transforms,
+                                            build_train_transforms)
 
 
 def _validate_split(
@@ -77,18 +74,16 @@ class TransformCollator:
     def __init__(self, transform: Any) -> None:
         self.transform = transform
 
-    @staticmethod
-    def _to_rgb(image: torch.Tensor) -> torch.Tensor:
-        image = image.float()
-        if image.ndim == 2:
-            image = image.unsqueeze(0).repeat(3, 1, 1)
-        return image
-
     def __call__(self, batch: list[dict[str, Any]]) -> dict[str, torch.Tensor]:
+        assert len(batch) > 0
+        assert 'image' in batch[0]
+        assert 'label' in batch[0]
+        _image = batch[0]['image']
+        assert _image.ndim == 3, f"Expected [channels, height, width], got {_image.shape=}"
         samples: list[dict[str, torch.Tensor]] = []
         for sample in batch:
             item: dict[str, torch.Tensor] = {
-                "image": self.transform(self._to_rgb(sample["image"])),
+                "image": self.transform(sample["image"]),
                 "label": torch.as_tensor(sample["label"], dtype=torch.long),
             }
             samples.append(item)
@@ -186,6 +181,9 @@ class EuroSATDataModule(_EuroSATBaseDataModule):
         )
         train_valid_test_split = self.split_ratios
         self.save_hyperparameters(logger=False)
+
+        self.train_collate_fn = TransformCollator(self.train_transform)
+        self.eval_collate_fn = TransformCollator(self.eval_transform)
 
     def setup(self, stage: Optional[str] = None) -> None:
         """Load datasets and build deterministic splits with injected transforms."""
