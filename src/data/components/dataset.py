@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import Any
-
 import torch
 from torch.utils.data import Dataset
 from torchvision import transforms
@@ -27,7 +25,6 @@ class EuroSATDataset(Dataset):
         self,
         root: str = ROOT,
         download: bool = False,
-        transform: Any | None = None,
         return_labels: bool = True,
     ) -> None:
         super().__init__()
@@ -38,7 +35,7 @@ class EuroSATDataset(Dataset):
         self.dataset = EuroSAT(
             root=root,
             download=download,
-            transform=transform if transform is not None else transforms.ToTensor(),
+            transform=transforms.ToTensor(),
             target_transform=long_target_transform,
         )
 
