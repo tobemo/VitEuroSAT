@@ -20,16 +20,20 @@ from src.data.components.transforms import (IMAGE_MODES, build_eval_transforms,
 def _validate_split(
     train_valid_test_split: Tuple[float, float, float],
 ) -> Tuple[float, float, float]:
+    """Validate train valid test split ratios."""
     ratios = tuple(float(value) for value in train_valid_test_split)
     if len(ratios) != 3:
         raise ValueError("train_valid_test_split must contain exactly three values.")
     if any(value < 0 or value > 1 for value in ratios):
         raise ValueError("Each split value must be between 0 and 1.")
-    if not math.isclose(sum(ratios), 1.0):
+    total = math.fsum(ratios)
+    if not math.isclose(total, 1.0):
         raise ValueError("Split values must sum to 1.")
     if sum(1 for value in ratios if value > 0) < 2:
         raise ValueError("At least two split values must be > 0.")
-    return ratios
+    normalized = [value / total for value in ratios]
+    normalized[-1] = 1.0 - math.fsum(normalized[:-1])
+    return tuple(normalized)
 
 
 def _validated_target_size(image_mode: str) -> int:
