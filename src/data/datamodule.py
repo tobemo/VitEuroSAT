@@ -9,7 +9,7 @@ from typing import Any, Dict, Optional, Tuple
 import torch
 from lightning import LightningDataModule
 from litdata import StreamingDataLoader, StreamingDataset, train_test_split
-from torch.utils.data import DataLoader, Dataset, Subset, default_collate
+from torch.utils.data import DataLoader, Dataset, default_collate, random_split
 
 from src.data.components.dataset import EuroSATDataset, pre_download_dataset
 from src.data.components.optimize import optimize_dataset
@@ -38,34 +38,6 @@ def _validated_target_size(image_mode: str) -> int:
             f"Unknown image_mode {image_mode!r} - expected one of " f"{sorted(IMAGE_MODES)}"
         )
     return IMAGE_MODES[image_mode]
-
-
-def _split_indices(
-    length: int, ratios: Tuple[float, float, float], seed: int
-) -> Tuple[list[int], list[int], list[int]]:
-    permutation = torch.randperm(length, generator=torch.Generator().manual_seed(seed)).tolist()
-    nonzero = [(idx, ratio) for idx, ratio in enumerate(ratios) if ratio > 0]
-    if len(nonzero) == 3:
-        counts = [int(ratio * length) for ratio in ratios]
-        counts[-1] += length - sum(counts)
-        chunks = []
-        cursor = 0
-        for count in counts:
-            chunks.append(permutation[cursor : cursor + count])
-            cursor += count
-        return chunks[0], chunks[1], chunks[2]
-
-    total = sum(ratio for _, ratio in nonzero)
-    counts = [int(ratio / total * length) for _, ratio in nonzero]
-    counts[-1] += length - sum(counts)
-    chunks = []
-    cursor = 0
-    for count in counts:
-        chunks.append(permutation[cursor : cursor + count])
-        cursor += count
-    mapped = {idx: chunk for (idx, _), chunk in zip(nonzero, chunks)}
-    fallback = chunks[-1]
-    return mapped.get(0, fallback), mapped.get(1, fallback), mapped.get(2, fallback)
 
 
 class TransformCollator:
@@ -186,29 +158,14 @@ class EuroSATDataModule(_EuroSATBaseDataModule):
         self.eval_collate_fn = TransformCollator(self.eval_transform)
 
     def setup(self, stage: Optional[str] = None) -> None:
-        """Load datasets and build deterministic splits with injected transforms."""
-        if self.data_train is not None:
-            return
-        metadata = super().setup(stage)
-
-        indices = _split_indices(
-            len(metadata), self.hparams.train_valid_test_split, self.hparams.seed
+        """Load the dataset and build deterministic splits."""
+        dataset = EuroSATDataset(root=self.hparams.root, download=False)
+        generator = torch.Generator().manual_seed(self.hparams.seed)
+        self.data_train, self.data_valid, self.data_test = random_split(
+            dataset,
+            self.split_ratios,
+            generator=generator,
         )
-        train_dataset = EuroSATDataset(
-            root=self.hparams.root,
-            download=False,
-            transform=self.train_transform,
-            return_labels=self.hparams.return_labels,
-        )
-        eval_dataset = EuroSATDataset(
-            root=self.hparams.root,
-            download=False,
-            transform=self.eval_transform,
-            return_labels=self.hparams.return_labels,
-        )
-        self.data_train = Subset(train_dataset, indices[0])
-        self.data_valid = Subset(eval_dataset, indices[1])
-        self.data_test = Subset(eval_dataset, indices[2])
 
     def _make_dataloader(
         self, dataset: Dataset[Any], collate_fn: Any, shuffle: bool
@@ -276,32 +233,17 @@ class EuroSATOptimizedDataModule(_EuroSATBaseDataModule):
 
     def setup(self, stage: Optional[str] = None) -> None:
         """Load the optimized dataset and create deterministic splits."""
-        if self.data_train is not None:
-            return
-        super().setup(stage)
-
         dataset = StreamingDataset(
             input_dir=self.hparams.optimized_dir,
             shuffle=False,
             seed=self.hparams.seed,
         )
-        splits = list(self.hparams.train_valid_test_split)
-        nonzero = [(idx, ratio) for idx, ratio in enumerate(splits) if ratio > 0]
-        if len(nonzero) == 3:
-            self.data_train, self.data_valid, self.data_test = train_test_split(
-                dataset, splits, seed=self.hparams.seed, shuffle=True
-            )
-        else:
-            idx_a, ratio_a = nonzero[0]
-            idx_b, ratio_b = nonzero[1]
-            ds_a, ds_b = train_test_split(
-                dataset, [ratio_a, ratio_b], seed=self.hparams.seed, shuffle=True
-            )
-            mapped = {idx_a: ds_a, idx_b: ds_b}
-            fallback = ds_b
-            self.data_train = mapped.get(0, fallback)
-            self.data_valid = mapped.get(1, fallback)
-            self.data_test = mapped.get(2, fallback)
+        self.data_train, self.data_valid, self.data_test = train_test_split(
+            streaming_dataset=dataset,
+            splits=list(self.split_ratios),
+            seed=self.hparams.seed,
+            shuffle=True,
+        )
 
     def _make_dataloader(
         self,
