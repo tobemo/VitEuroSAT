@@ -1,0 +1,15 @@
+_target_: src.data.datamodule.EuroSATOptimizedDataModule
+root: ${paths.root_dir}/storage
+optimized_dir: ${paths.root_dir}/storage/eurosat_opt
+batch_size: 128
+train_valid_test_split: [0.7, 0.15, 0.15]
+num_workers: 8
+pin_memory: True
+seed: 42
+chunk_size: 100
+overwrite: False
+image_mode: rescaled
+augment: True
+
+prefetch_factor: 2
+normalize: True

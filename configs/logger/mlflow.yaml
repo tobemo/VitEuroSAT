@@ -1,0 +1,13 @@
+# https://mlflow.org
+
+mlflow:
+  _target_: lightning.pytorch.loggers.mlflow.MLFlowLogger
+  experiment_name: "DemoVision"
+  run_name: ${task_name}
+  tracking_uri: ${oc.env:MLFLOW_TRACKING_URI,sqlite:///logs/mlflow/mlflow.db}
+  tags:
+    task_name: ${task_name}
+  save_dir: ${oc.env:MLFLOW_SAVE_DIR,./logs/mlflow}
+  prefix: ""
+  artifact_location: ${oc.env:MLFLOW_ARTIFACT_LOCATION,null}
+
