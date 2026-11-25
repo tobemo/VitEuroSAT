@@ -25,13 +25,11 @@ class EuroSATDataset(Dataset):
         self,
         root: str = ROOT,
         download: bool = False,
-        return_labels: bool = True,
     ) -> None:
         super().__init__()
         if download:
             pre_download_dataset(root=root)
 
-        self.return_labels = return_labels
         self.dataset = EuroSAT(
             root=root,
             download=download,
@@ -52,7 +50,4 @@ class EuroSATDataset(Dataset):
 
     def __getitem__(self, idx: int) -> dict[str, torch.Tensor]:
         image, label = self.dataset[idx]
-        sample = {"image": image, "label": torch.as_tensor(label, dtype=torch.long)}
-        if self.return_labels:
-            return sample
-        return {"image": sample["image"]}
+        return {"image": image, "label": torch.as_tensor(label, dtype=torch.long)}

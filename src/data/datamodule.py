@@ -73,9 +73,8 @@ def _split_indices(
 class TransformCollator:
     """Apply an injected transform to dict samples at collate time."""
 
-    def __init__(self, transform: Any, return_labels: bool = True) -> None:
+    def __init__(self, transform: Any) -> None:
         self.transform = transform
-        self.return_labels = return_labels
 
     @staticmethod
     def _to_rgb(image: torch.Tensor) -> torch.Tensor:
@@ -88,11 +87,11 @@ class TransformCollator:
         samples: list[dict[str, torch.Tensor]] = []
         for sample in batch:
             item: dict[str, torch.Tensor] = {
-                "image": self.transform(self._to_rgb(sample["image"]))
+                "image": self.transform(self._to_rgb(sample["image"])),
+                "label": torch.as_tensor(sample["label"], dtype=torch.long),
             }
-            if self.return_labels and "label" in sample:
-                item["label"] = torch.as_tensor(sample["label"], dtype=torch.long)
             samples.append(item)
+
         return default_collate(samples)
 
 
@@ -107,7 +106,6 @@ class _EuroSATBaseDataModule(LightningDataModule):
         pin_memory: bool,
         seed: int,
         image_mode: str,
-        return_labels: bool,
         augment: bool,
         normalize: bool,
         prefetch_factor: int | None,
@@ -204,7 +202,6 @@ class EuroSATDataModule(_EuroSATBaseDataModule):
         pin_memory: bool = True,
         seed: int = 42,
         image_mode: str = "rescaled",
-        return_labels: bool = True,
         augment: bool = True,
         normalize: bool = True,
         prefetch_factor: int | None = 2,
@@ -217,7 +214,6 @@ class EuroSATDataModule(_EuroSATBaseDataModule):
             pin_memory,
             seed,
             image_mode,
-            return_labels,
             augment,
             normalize,
             prefetch_factor,
@@ -280,7 +276,6 @@ class EuroSATOptimizedDataModule(_EuroSATBaseDataModule):
         overwrite: bool = False,
         collate_fn: Any = None,
         image_mode: str = "rescaled",
-        return_labels: bool = True,
         augment: bool = True,
         normalize: bool = True,
         prefetch_factor: int | None = 2,
@@ -293,7 +288,6 @@ class EuroSATOptimizedDataModule(_EuroSATBaseDataModule):
             pin_memory,
             seed,
             image_mode,
-            return_labels,
             augment,
             normalize,
             prefetch_factor,
@@ -302,10 +296,8 @@ class EuroSATOptimizedDataModule(_EuroSATBaseDataModule):
         self.save_hyperparameters(logger=False)
 
         self.collate_fn = collate_fn
-        self.train_collate_fn = TransformCollator(
-            self.train_transform, return_labels=return_labels
-        )
-        self.eval_collate_fn = TransformCollator(self.eval_transform, return_labels=return_labels)
+        self.train_collate_fn = TransformCollator(self.train_transform)
+        self.eval_collate_fn = TransformCollator(self.eval_transform)
 
     def prepare_data(self) -> None:
         """Download and optimize the dataset in a single process."""
