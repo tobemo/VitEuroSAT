@@ -37,6 +37,7 @@ def _validate_split(
 
 
 def _validated_target_size(image_mode: str) -> int:
+    """Validate image resizing selector string."""
     if image_mode not in IMAGE_MODES:
         raise ValueError(
             f"Unknown image_mode {image_mode!r} - expected one of " f"{sorted(IMAGE_MODES)}"
