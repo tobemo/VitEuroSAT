@@ -25,7 +25,6 @@ class HFViTClassificationModule(LightningModule):
         weight_decay: float = 0.01,
         betas: tuple[float, float] = (0.9, 0.999),
         eps: float = 1.0e-8,
-        max_epochs: int = 20,
         init_from_checkpoint: str | None = None,
         compile: bool = False,
     ) -> None:
@@ -176,7 +175,7 @@ class HFViTClassificationModule(LightningModule):
         )
         scheduler = torch.optim.lr_scheduler.PolynomialLR(
             optimizer,
-            total_iters=max(1, int(self.hparams.max_epochs)),
+            total_iters=max(1, int(self.trainer.max_epochs)),
             power=1.0,
         )
         return {
