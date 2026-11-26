@@ -1,0 +1,37 @@
+# @package _global_
+
+defaults:
+  - override /data: eurosat
+  - override /model: ijepa
+  - override /callbacks: default
+  - override /trainer: default
+  - override /logger: mlflow
+
+tags: ["eurosat", "ijepa", "pretrain", "unscaled"]
+task_name: "ijepa_pretrain_unscaled"
+seed: 42
+train: true
+test: false
+optimized_metric: "val/loss"
+
+data:
+  batch_size: 64
+  image_mode: unscaled
+
+model:
+  image_size: 64
+
+trainer:
+  min_epochs: 1
+  max_epochs: 10
+  accelerator: gpu
+  devices: 1
+  precision: "16-mixed"
+
+callbacks:
+  model_checkpoint:
+    monitor: "val/loss"
+    mode: "min"
+  early_stopping:
+    monitor: "val/loss"
+    mode: "min"

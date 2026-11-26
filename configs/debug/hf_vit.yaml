@@ -27,7 +27,6 @@ data:
 
 model:
   pretrained: true
-  max_epochs: 1
 
 trainer:
   accelerator: cpu

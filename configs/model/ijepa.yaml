@@ -1,0 +1,32 @@
+_target_: src.models.ijepa_module.IJEPALitModule
+
+model_id: google/vit-base-patch16-224
+pretrained: true
+image_size: 224
+patch_size: 16
+interpolate_pos_encoding: true
+
+predictor_embed_dim: 384
+predictor_depth: 6
+predictor_heads: 12
+predictor_mlp_ratio: 4.0
+
+ema_start: 0.996
+ema_end: 1.0
+ema_anneal_steps: 10000
+
+encoder_lr: 1.0e-5
+predictor_lr: 1.0e-4
+weight_decay: 0.05
+warmup_steps: 100
+
+mask:
+  num_context_masks: 1
+  num_target_masks: 4
+  context_scale: [0.85, 1.0]
+  target_scale: [0.15, 0.2]
+  aspect_ratio: [0.75, 1.5]
+  min_keep: 4
+  allow_overlap: false
+
+compile: false

@@ -16,6 +16,10 @@ optimized_metric: "val/loss"
 
 data:
   batch_size: 64
+  image_mode: rescaled
+
+model:
+  image_size: 224
 
 trainer:
   min_epochs: 1
