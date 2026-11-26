@@ -12,7 +12,7 @@ class ConvFilmQueryNet(nn.Module):
     def __init__(
         self,
         in_channels: int = 3,
-        stem_channels: tuple[int, int] = (32, 64),
+        stem_channels: tuple[int, int] = (8, 16),
         kernel_sizes: tuple[int, int] = (16, 16),
         strides: tuple[int, int] = (2, 2),
         hidden_dim: int = 64,
@@ -42,8 +42,6 @@ class ConvFilmQueryNet(nn.Module):
             nn.Linear(stem_channels[-1], hidden_dim),
             nn.GELU(),
             nn.Dropout(dropout),
-            nn.Linear(hidden_dim, query_dim),
-            nn.LayerNorm(query_dim),
         )
 
     def forward(self, pixel_values: torch.Tensor) -> torch.Tensor:
