@@ -15,7 +15,6 @@ class ConvFilmQueryNet(nn.Module):
         stem_channels: tuple[int, int] = (8, 16),
         kernel_sizes: tuple[int, int] = (16, 16),
         strides: tuple[int, int] = (2, 2),
-        hidden_dim: int = 64,
         query_dim: int = 128,
         dropout: float = 0.0,
     ) -> None:
@@ -39,7 +38,7 @@ class ConvFilmQueryNet(nn.Module):
             nn.AdaptiveAvgPool2d(1),
             nn.Flatten(),
             nn.LayerNorm(stem_channels[-1]),
-            nn.Linear(stem_channels[-1], hidden_dim),
+            nn.Linear(stem_channels[-1], query_dim),
             nn.GELU(),
             nn.Dropout(dropout),
         )
