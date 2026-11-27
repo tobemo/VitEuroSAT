@@ -36,13 +36,20 @@ Regarding JEPA pre-training, a matrix approach was used to compare 4 versions.
 - unscaled vs rescaled
 - with vs without I-JEPA pretraining
 
-The original EuroSAT images are 64x64, I fit classifiers both on this original resolution and on images upscaled to 224x224, which is what ViT is designed to work with.
+The original EuroSAT images are 64x64**, I fit classifiers both on this original resolution and on images upscaled to 224x224, which is what ViT is designed to work with.
 In both cases I tried a version where we immediately fit a classifier, and a version where I used self-supervised training, using I-JEPA, to pretrain the ViT backbones, after which I added a classifier head and did a second round of fitting to fit this head.
 In all cases the very first step was loading a pre-trained ViT backbone fitted on imagenet: [google/vit-base-patch16-224](https://huggingface.co/google/vit-base-patch16-224)
 
-```
-data -> classifier -> label
-data -> jepa -> classifier -> label
+```mermaid
+flowchart LR
+    D["EuroSAT RGB data"] --> U["unscaled 64x64"]
+    D --> R["rescaled 224x224"]
+
+    U --> UC["immediate classifier"] --> L["label"]
+    U --> UJ["I-JEPA"] --> UCJ["classifier after I-JEPA"] --> L
+
+    R --> RC["immediate classifier"] --> L
+    R --> RJ["I-JEPA"] --> RCJ["classifier after I-JEPA"] --> L
 ```
 
 
