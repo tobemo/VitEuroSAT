@@ -13,10 +13,9 @@ GPU = os.getenv("MODAL_GPU", "L4")
 TIMEOUT_SECONDS = int(os.getenv("MODAL_TIMEOUT_SECONDS", "14400"))
 LOGS_VOLUME_NAME = os.getenv("MODAL_LOGS_VOLUME", "demo-eurosat-logs")
 SECRET_NAME = os.getenv("MODAL_SECRET_NAME")
+BASE_IMAGE = os.getenv("MODAL_BASE_IMAGE", "pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime")
 SOURCE_IGNORE = ["**/__pycache__/**", "**/*.pyc"]
 PACKAGE_SPECS = (
-    "torch==2.7.1",
-    "torchvision==0.22.1",
     "lightning>=2.0.0",
     "torchmetrics>=0.11.4",
     "litdata>=0.2.76",
@@ -36,7 +35,7 @@ secrets = [modal.Secret.from_name(SECRET_NAME)] if SECRET_NAME else []
 
 
 def build_image() -> modal.Image:
-    image = modal.Image.debian_slim(python_version="3.11").pip_install(*PACKAGE_SPECS)
+    image = modal.Image.from_registry(BASE_IMAGE).pip_install(*PACKAGE_SPECS)
     image = image.add_local_file(
         str(PROJECT_ROOT / ".project-root"),
         f"{REMOTE_ROOT}/.project-root",
