@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import modal
+from hydra import compose, initialize_config_dir
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 REMOTE_ROOT = "/root/project"
@@ -13,7 +14,16 @@ GPU = os.getenv("MODAL_GPU", "L4")
 TIMEOUT_SECONDS = int(os.getenv("MODAL_TIMEOUT_SECONDS", "14400"))
 LOGS_VOLUME_NAME = os.getenv("MODAL_LOGS_VOLUME", "demo-eurosat-logs")
 SECRET_NAME = os.getenv("MODAL_SECRET_NAME")
-BASE_IMAGE = os.getenv("MODAL_BASE_IMAGE", "pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime")
+BASE_IMAGE = os.getenv("MODAL_BASE_IMAGE", "nvcr.io/nvidia/pytorch:26.11-py3")
+CPU_GPU_NAMES = {"", "cpu", "none"}
+T4_PRECISION = "16-mixed"
+DEFAULT_GPU_PRECISION = "bf16-mixed"
+PRECISION_OVERRIDE_PREFIXES = (
+    "trainer.precision=",
+    "+trainer.precision=",
+    "++trainer.precision=",
+)
+MODAL_OVERRIDES = ("callbacks=modal", "trainer=modal")
 SOURCE_IGNORE = ["**/__pycache__/**", "**/*.pyc"]
 PACKAGE_SPECS = (
     "lightning>=2.0.0",
@@ -90,9 +100,73 @@ def normalize_overrides(args: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(values)
 
 
+def with_modal_overrides(overrides: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(MODAL_OVERRIDES) + overrides
+
+
+def normalize_gpu_name(gpu: str | None) -> str:
+    return (gpu or "").strip().lower()
+
+
+def modal_gpu() -> str | None:
+    if normalize_gpu_name(GPU) in CPU_GPU_NAMES:
+        return None
+    return GPU
+
+
+def recommended_precision(gpu: str | None) -> str | None:
+    gpu_name = normalize_gpu_name(gpu)
+    if gpu_name in CPU_GPU_NAMES:
+        return None
+    if gpu_name == "t4":
+        return T4_PRECISION
+    return DEFAULT_GPU_PRECISION
+
+
+def configured_precision(overrides: tuple[str, ...]) -> str:
+    with initialize_config_dir(version_base="1.3", config_dir=str(PROJECT_ROOT / "configs")):
+        cfg = compose(config_name="train.yaml", overrides=list(overrides))
+    return str(cfg.trainer.precision)
+
+
+def with_precision_override(overrides: tuple[str, ...], precision: str) -> tuple[str, ...]:
+    kept = tuple(
+        override for override in overrides if not override.startswith(PRECISION_OVERRIDE_PREFIXES)
+    )
+    return kept + (f"trainer.precision={precision}",)
+
+
+def confirm_precision_change(gpu: str | None, current: str, recommended: str) -> bool:
+    print(f"Modal GPU: {normalize_gpu_name(gpu) or 'cpu'}", flush=True)
+    print(f"Requested trainer.precision: {current}", flush=True)
+    print(f"Recommended trainer.precision: {recommended}", flush=True)
+    while True:
+        try:
+            answer = input(f"Change precision to {recommended}? [Y/n]: ").strip().lower()
+        except EOFError:
+            return True
+        if answer in {"", "y", "yes"}:
+            return True
+        if answer in {"n", "no"}:
+            return False
+        print("Please answer y or n.", file=sys.stderr)
+
+
+def apply_precision_recommendation(overrides: tuple[str, ...], gpu: str | None) -> tuple[str, ...]:
+    recommendation = recommended_precision(gpu)
+    if recommendation is None:
+        return overrides
+    current = configured_precision(overrides)
+    if current == recommendation:
+        return overrides
+    if confirm_precision_change(gpu, current, recommendation):
+        return with_precision_override(overrides, recommendation)
+    return overrides
+
+
 @app.function(
     image=build_image(),
-    gpu=GPU,
+    gpu=modal_gpu(),
     timeout=TIMEOUT_SECONDS,
     volumes={f"{REMOTE_ROOT}/logs": logs_volume},
     secrets=secrets,
@@ -116,6 +190,8 @@ def main(*hydra_overrides: str) -> None:
         raise ValueError(
             "Pass Hydra overrides, e.g. experiment=ijepa_rescaled trainer.max_epochs=6"
         )
+    overrides = with_modal_overrides(overrides)
+    overrides = apply_precision_recommendation(overrides, GPU)
     exit_code = fit_remote.remote(overrides)
     if exit_code:
         raise SystemExit(exit_code)
