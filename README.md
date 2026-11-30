@@ -18,9 +18,9 @@
 
 ## Intent
 I want to compare:
-- as-is: start from the ViT backbone and immediately fit a classifier head to label images.
-- with FiLM: use feature invariant linear modulation applied to ViT's layernorms to help stabilize across regimes.*
-- with JEPA: first pre-training the ViT backbone through I-JEPA, and then adding a classifier head.**
+- *as-is*: start from the ViT backbone and immediately fit a classifier head to label images.
+- with *FiLM*: use feature invariant linear modulation applied to ViT's layernorms to help stabilize across regimes.*
+- with *JEPA*: first pre-training the ViT backbone through I-JEPA, and then adding a classifier head.**
 
 (All starting from a model pre-trained on imagenet, to speed things up.)
 
@@ -40,13 +40,15 @@ Initial exploration indicates not many epochs are needed, at al, to get good acc
 
 # Workflow
 Initial exploration quickly showed that FiLM did not help.
+While some conclusions are drawn below it was quickly dropped an the below workflow only describes *as-is* and with *JEPA pre-training*.
 
+## 4 versions
 Regarding JEPA pre-training, a matrix approach was used to compare 4 versions.
 - unscaled vs rescaled
-- with vs without I-JEPA pretraining
+- with vs without I-JEPA pre-training
 
 The original EuroSAT images are 64x64**, I fit classifiers both on this original resolution and on images upscaled to 224x224, which is what ViT is designed to work with.
-In both cases I tried a version where we immediately fit a classifier, and a version where I used self-supervised training, using I-JEPA, to pretrain the ViT backbones, after which I added a classifier head and did a second round of fitting to fit this head.
+In both cases I tried a version where we immediately fit a classifier, and a version where I used self-supervised training, using I-JEPA, to pre-train the ViT backbones, after which I added a classifier head and did a second round of fitting to fit this head. Heads are kept the same throughout.
 In all cases the very first step was loading a pre-trained ViT backbone fitted on imagenet: [google/vit-base-patch16-224](https://huggingface.co/google/vit-base-patch16-224)
 
 ```mermaid
@@ -73,8 +75,12 @@ Ideally film is conditioned on external additional information to normalize acro
 Again, film helps if you have extra information not already present in the input images themselves.
 
 ## I-jepa gave a (very) minor improvement
-JEPA initialization gave a small validation gain and a slightly larger held-out test gain, mainly in the unscaled setting; the rescaled gain was modest. Given how minor improvements are this should be more so approached as something novel rather than practical, given this specific problem.
-One drawback is that going the jepa route for pre-training results in a net slower training time, when adding up the time it takes to pre-train the backbone using I-JEPA to the final classifier fit.
+JEPA initialization gave a small validation gain and a slightly larger held-out test gain, mainly in the unscaled setting; the rescaled gain was modest. Given how minor these improvements are this should be more so approached as something novel rather than practical, given this specific problem.
+Notable elements that likely have an effect:
+- starting from imagenet, and the dataset being relatively simple means there is not much excess performance to be gained
+- more gains can be made on the simpler, unscaled, 64x64 version: presumably the reduction of patches/tokens and the further dissimilarity to what a ViT model trained on imagenet expects, makes this a harder version, which does give I-JEPA pre-training the room to improve performance.
+
+One drawback is that going the jepa route for pre-training results in a net slower training time, when adding up the time it takes to pre-train the backbone using I-JEPA to the time it takes to fit the final classifier.
 
 ---
 ## Results
