@@ -36,11 +36,12 @@ See end of file for references.
 A baseline.
 - https://huggingface.co/Haifald/vit-eurosat
 - https://github.com/chathumal93/EuroSat-RGB-Classifiers
-Initial exploration indicates not many epochs are needed, at al, to get good accuracy. Probably because of starting from a backbone pre-trained on imagenet.
+Initial exploration indicates not many epochs are needed, at all, to get good accuracy. Probably because of starting from a backbone pre-trained on imagenet.
+The baseline was strong enough that the question became whether the extra complexity buys anything.
 
 # Workflow
 Initial exploration quickly showed that FiLM did not help.
-While some conclusions are drawn below it was quickly dropped an the below workflow only describes *as-is* and with *JEPA pre-training*.
+While some conclusions are drawn below it was quickly dropped and the below workflow only describes *as-is* and with *JEPA pre-training*.
 
 ## 4 versions
 Regarding JEPA pre-training, a matrix approach was used to compare 4 versions.
@@ -71,11 +72,13 @@ flowchart LR
 > Because Sentinel-2 captures Earth from a sun-synchronous orbit, all images share a consistent top-down viewing angle with uniform illumination geometry. Additionally, the creators filtered out heavy cloud cover using low cloud-mask thresholds so the ground remains clearly visible. The only variable is seasons.
 
 Maybe it would help with the all-bands version of this dataset (13 spectral bands), if we leverage the extra available info.
-Ideally film is conditioned on external additional information to normalize across 'regimes'. I had hoped taking a snapshot view of what the input image looks like would encode some regime-dependant info but it seems not.
-Again, film helps if you have extra information not already present in the input images themselves.
+Ideally FiLM is conditioned on external additional information to normalize across 'regimes'. I had hoped taking a snapshot view of what the input image looks like would encode some regime-dependant info but it seems not.
+Again, FiLM helps if you have extra information not already present in the input images themselves.
 
 ## I-jepa gave a (very) minor improvement
 JEPA initialization gave a small validation gain and a slightly larger held-out test gain, mainly in the unscaled setting; the rescaled gain was modest. Given how minor these improvements are this should be more so approached as something novel rather than practical, given this specific problem.
+On the test set this is +0.00790 acc unscaled and +0.00370 acc rescaled.
+
 Notable elements that likely have an effect:
 - starting from imagenet, and the dataset being relatively simple means there is not much excess performance to be gained
 - more gains can be made on the simpler, unscaled, 64x64 version: presumably the reduction of patches/tokens and the further dissimilarity to what a ViT model trained on imagenet expects, makes this a harder version, which does give I-JEPA pre-training the room to improve performance.
@@ -98,7 +101,7 @@ One drawback is that going the jepa route for pre-training results in a net slow
 
 The confusion matrix is for the `unscaled / jepa-init` classifier (`e9caf7ad156c49c0a85df4b10005bb76`; OOS test run `612b7ec183c7428c86c08ea5174c7a06`). Predictions were recomputed from `epoch_003.ckpt` with `data.image_mode=unscaled`, `model.pretrained=false`, and `model.init_from_checkpoint=null`, so the trained checkpoint supplied the weights. Evaluation used the fixed 70/15/15 split with seed 42, covered 4050 test images, and matched the MLflow OOS `test/acc` of `0.95901`.
 
-### Methodology comparison
+### Validation metrics
 Final epoch metrics. All classifier runs used 4 epochs.
 
 | Image mode | Pipeline | Run ID | Train loss | Train acc | Val loss | Val acc | Val precision | Val recall | Val F1 | Val macro-F1 |
@@ -126,7 +129,8 @@ Negative loss deltas and positive metric deltas are improvements.
 | immediate | -0.05997 | -0.07274 | +0.02494 | +0.02884 |
 | jepa-init | -0.04540 | -0.05159 | +0.02000 | +0.02391 |
 
-### Test metrics from the `OOS` experiment
+### Test metrics
+> The test set mostly confirms the validation story: rescaling matters more than JEPA, and JEPA helps mostly on unscaled images.
 
 Held-out test metrics from four test-only evaluations. Each evaluation loads the original epoch 3 checkpoint; `source_run_id` links the test run back to its training run.
 
