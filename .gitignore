@@ -159,3 +159,5 @@ configs/local/default.yaml
 
 # Data
 /storage/
+.git-old/
+logs_modal/
