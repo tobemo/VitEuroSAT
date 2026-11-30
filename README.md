@@ -9,6 +9,13 @@
 - Current R&D standard
 - Works with JEPA
 
+<details open>
+<summary>EuroSAT RGB samples</summary>
+
+![EuroSAT RGB samples: AnnualCrop, Forest, SeaLake](assets/eurosat_samples.png)
+
+</details>
+
 ## Intent
 I want to compare:
 - as-is, immediately fit a classifier
@@ -70,6 +77,20 @@ One drawback is that going the jepa route for pre-training results in a net slow
 ---
 ## Results
 
+### Classifier
+
+<details open>
+<summary>Confusion matrix: JEPA-init, unscaled</summary>
+
+![Confusion matrix for the JEPA-initialized unscaled classifier](assets/confusion_matrix_jepa_init_unscaled.png)
+
+</details>
+
+#### Methodology
+
+The confusion matrix is for the `unscaled / jepa-init` classifier (`e9caf7ad156c49c0a85df4b10005bb76`; OOS test run `612b7ec183c7428c86c08ea5174c7a06`). Predictions were recomputed from `epoch_003.ckpt` with `data.image_mode=unscaled`, `model.pretrained=false`, and `model.init_from_checkpoint=null`, so the trained checkpoint supplied the weights. Evaluation used the fixed 70/15/15 split with seed 42, covered 4050 test images, and matched the MLflow OOS `test/acc` of `0.95901`.
+
+### Methodology comparison
 Final epoch metrics. All classifier runs used 4 epochs.
 
 | Image mode | Pipeline | Run ID | Train loss | Train acc | Val loss | Val acc | Val precision | Val recall | Val F1 | Val macro-F1 |
