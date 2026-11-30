@@ -18,15 +18,17 @@
 
 ## Intent
 I want to compare:
-- as-is, immediately fit a classifier
-- with FiLM, use feature invariant linear modulation applied to ViT's layernorms to help stabilize across regimes*
-- with first pre-training through JEPA**
+- as-is: start from the ViT backbone and immediately fit a classifier head to label images.
+- with FiLM: use feature invariant linear modulation applied to ViT's layernorms to help stabilize across regimes.*
+- with JEPA: first pre-training the ViT backbone through I-JEPA, and then adding a classifier head.**
+
 (All starting from a model pre-trained on imagenet, to speed things up.)
 
 \* By regimes I mean things which make images which are ordinarily the same look different, think of changing seasons, weather (e.g. mist), sensor drift, ..
 I have found FiLM to be a good way for a model to self-learn how to handle these changing conditions.
 
 \*\* JEPA or Joint-Embedding Predictive Architecture is a new paradigm where models are pre-trained using self-supervised learning in latent-space rather than in pixel-space.
+See end of file for references.
 
 ---
 ---
