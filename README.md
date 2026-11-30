@@ -1,4 +1,4 @@
-# Applying ViT-base to EuroSAT-rgb
+# Applying ViT-base to EuroSAT-RGB
 > Applying deep learning computer vision to satellite images to label different terrain types.
 
 **EuroSAT dataset:** A remote sensing dataset of 27,000 labeled, geo-referenced Sentinel-2 satellite RGB-images across 10 land use and land cover classes
@@ -19,12 +19,12 @@
 ## Intent
 I want to compare:
 - *as-is*: start from the ViT backbone and immediately fit a classifier head to label images.
-- with *FiLM*: use feature invariant linear modulation applied to ViT's layernorms to help stabilize across regimes.*
-- with *JEPA*: first pre-training the ViT backbone through I-JEPA, and then adding a classifier head.**
+- with *FiLM*: use feature-wise linear modulation applied to ViT's LayerNorms to help stabilize across regimes*.
+- with *JEPA*: first pre-training the ViT backbone through I-JEPA, and then adding a classifier head**.
 
-(All starting from a model pre-trained on imagenet, to speed things up.)
+(All starting from a model pre-trained on ImageNet, to speed things up.)
 
-\* By regimes I mean things which make images which are ordinarily the same look different, think of changing seasons, weather (e.g. mist), sensor drift, ..
+\* By regimes I mean things which make images which are ordinarily the same look different, think of changing seasons, weather (e.g. mist), sensor drift, ...
 I have found FiLM to be a good way for a model to self-learn how to handle these changing conditions.
 
 \*\* JEPA or Joint-Embedding Predictive Architecture is a new paradigm where models are pre-trained using self-supervised learning in latent-space rather than in pixel-space.
@@ -36,7 +36,7 @@ See end of file for references.
 A baseline.
 - https://huggingface.co/Haifald/vit-eurosat
 - https://github.com/chathumal93/EuroSat-RGB-Classifiers
-Initial exploration indicates not many epochs are needed, at all, to get good accuracy. Probably because of starting from a backbone pre-trained on imagenet.
+Initial exploration indicates not many epochs are needed, at all, to get good accuracy. Probably because of starting from a backbone pre-trained on ImageNet.
 The baseline was strong enough that the question became whether the extra complexity buys anything.
 
 # Workflow
@@ -45,12 +45,12 @@ While some conclusions are drawn below it was quickly dropped and the below work
 
 ## 4 versions
 Regarding JEPA pre-training, a matrix approach was used to compare 4 versions.
-- unscaled vs rescaled
-- with vs without I-JEPA pre-training
+- **unscaled vs rescaled**
+- **with vs without I-JEPA pre-training**
 
-The original EuroSAT images are 64x64**, I fit classifiers both on this original resolution and on images upscaled to 224x224, which is what ViT is designed to work with.
-In both cases I tried a version where we immediately fit a classifier, and a version where I used self-supervised training, using I-JEPA, to pre-train the ViT backbones, after which I added a classifier head and did a second round of fitting to fit this head. Heads are kept the same throughout.
-In all cases the very first step was loading a pre-trained ViT backbone fitted on imagenet: [google/vit-base-patch16-224](https://huggingface.co/google/vit-base-patch16-224)
+The original EuroSAT images are **64x64**, I fit classifiers both on this original resolution and on images upscaled to **224x224**, which is what ViT is designed to work with.
+In both cases I tried a version where we immediately fit a classifier, and a version where I used self-supervised training, using I-JEPA, to pre-train the ViT backbones, after which I added a classifier head and did a second round of fitting for this head. Heads are kept the same throughout.
+In all cases the very first step was loading a pre-trained ViT backbone fitted on ImageNet: [google/vit-base-patch16-224](https://huggingface.co/google/vit-base-patch16-224)
 
 ```mermaid
 flowchart LR
@@ -68,22 +68,22 @@ flowchart LR
 ---
 ---
 # Conclusions
-## Film did not help
+## FiLM did not help
 > Because Sentinel-2 captures Earth from a sun-synchronous orbit, all images share a consistent top-down viewing angle with uniform illumination geometry. Additionally, the creators filtered out heavy cloud cover using low cloud-mask thresholds so the ground remains clearly visible. The only variable is seasons.
 
 Maybe it would help with the all-bands version of this dataset (13 spectral bands), if we leverage the extra available info.
-Ideally FiLM is conditioned on external additional information to normalize across 'regimes'. I had hoped taking a snapshot view of what the input image looks like would encode some regime-dependant info but it seems not.
+Ideally FiLM is conditioned on external additional information to normalize across 'regimes'. I had hoped taking a snapshot view of what the input image looks like would encode some regime-dependent info but it seems not.
 Again, FiLM helps if you have extra information not already present in the input images themselves.
 
-## I-jepa gave a (very) minor improvement
-JEPA initialization gave a small validation gain and a slightly larger held-out test gain, mainly in the unscaled setting; the rescaled gain was modest. Given how minor these improvements are this should be more so approached as something novel rather than practical, given this specific problem.
-On the test set this is +0.00790 acc unscaled and +0.00370 acc rescaled.
+## I-JEPA gave a (very) minor improvement
+JEPA initialization gave a small validation gain and a slightly larger held-out test gain, mainly in the unscaled setting; the rescaled gain was modest. Given how minor these improvements are, this should be approached more as something novel rather than practical, given this specific problem.
+On the test set this is **+0.00790 acc unscaled** and **+0.00370 acc rescaled**.
 
 Notable elements that likely have an effect:
-- starting from imagenet, and the dataset being relatively simple means there is not much excess performance to be gained
-- more gains can be made on the simpler, unscaled, 64x64 version: presumably the reduction of patches/tokens and the further dissimilarity to what a ViT model trained on imagenet expects, makes this a harder version, which does give I-JEPA pre-training the room to improve performance.
+- starting from ImageNet, and the dataset being relatively simple means there is not much excess performance to be gained
+- more gains can be made on the simpler, unscaled, 64x64 version: presumably the reduction of patches/tokens and the further dissimilarity to what a ViT model trained on ImageNet expects, make this a harder version, which does give I-JEPA pre-training the room to improve performance.
 
-One drawback is that going the jepa route for pre-training results in a net slower training time, when adding up the time it takes to pre-train the backbone using I-JEPA to the time it takes to fit the final classifier.
+One drawback is that going the JEPA route for pre-training results in a net slower training time, when adding up the time it takes to pre-train the backbone using I-JEPA to the time it takes to fit the final classifier.
 
 ---
 ## Results
@@ -99,7 +99,7 @@ One drawback is that going the jepa route for pre-training results in a net slow
 
 #### Methodology
 
-The confusion matrix is for the `unscaled / jepa-init` classifier (`e9caf7ad156c49c0a85df4b10005bb76`; OOS test run `612b7ec183c7428c86c08ea5174c7a06`). Predictions were recomputed from `epoch_003.ckpt` with `data.image_mode=unscaled`, `model.pretrained=false`, and `model.init_from_checkpoint=null`, so the trained checkpoint supplied the weights. Evaluation used the fixed 70/15/15 split with seed 42, covered 4050 test images, and matched the MLflow OOS `test/acc` of `0.95901`.
+The confusion matrix is for the `unscaled / jepa-init` classifier (`e9caf7ad156c49c0a85df4b10005bb76`; OOS test run `612b7ec183c7428c86c08ea5174c7a06`). Predictions were recomputed from `epoch_003.ckpt` with `data.image_mode=unscaled`, `model.pretrained=false`, and `model.init_from_checkpoint=null`, so the trained checkpoint supplied the weights. Evaluation used the fixed 70/15/15 split with seed 42, covered 4050 test images, and matched the MLflow OOS **`test/acc` of `0.95901`**.
 
 ### Validation metrics
 Final epoch metrics. All classifier runs used 4 epochs.
@@ -130,7 +130,7 @@ Negative loss deltas and positive metric deltas are improvements.
 | jepa-init | -0.04540 | -0.05159 | +0.02000 | +0.02391 |
 
 ### Test metrics
-> The test set mostly confirms the validation story: rescaling matters more than JEPA, and JEPA helps mostly on unscaled images.
+> The test set mostly confirms the validation story: **rescaling matters more than JEPA**, and JEPA helps mostly on unscaled images.
 
 Held-out test metrics from four test-only evaluations. Each evaluation loads the original epoch 3 checkpoint; `source_run_id` links the test run back to its training run.
 
@@ -162,13 +162,12 @@ Negative loss deltas and positive metric deltas are improvements.
 ---
 ---
 # Tooling
-- pytorch lightning
+- PyTorch Lightning
 - litdata
-- hydra, through [template](https://github.com/ashleve/lightning-hydra-template)
-- mlflow
-- modal
+- Hydra, through [template](https://github.com/ashleve/lightning-hydra-template)
+- MLflow
+- Modal
 
 # References
 [FiLM: Visual Reasoning with a General Conditioning Layer](https://arxiv.org/abs/1709.07871)
-[Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture
-(I-JEPA)](https://arxiv.org/abs/2301.08243)
+[Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture (I-JEPA)](https://arxiv.org/abs/2301.08243)
