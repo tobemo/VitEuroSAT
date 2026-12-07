@@ -171,3 +171,12 @@ Negative loss deltas and positive metric deltas are improvements.
 # References
 [FiLM: Visual Reasoning with a General Conditioning Layer](https://arxiv.org/abs/1709.07871)
 [Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture (I-JEPA)](https://arxiv.org/abs/2301.08243)
+[Audio-JEPA, a reference on how to fit I-jepa](https://github.com/LudovicTuncay/Audio-JEPA)
+
+## Licenses & attribution
+This section covers third-party materials actively used by this repo (not my own code). Papers/repos above are cited as references.
+
+- **EuroSAT dataset** (Patrick Helber et al., [phelber/EuroSAT](https://github.com/phelber/EuroSAT), [Zenodo 7711810](https://zenodo.org/records/7711810)) — MIT License. Used as the dataset (`src/data/components/dataset.py`). EuroSAT notes that underlying Sentinel data is subject to the [Copernicus Sentinel Data Terms and Conditions](https://sentinel.esa.int/documents/247904/690755/Sentinel_Data_Legal_Notice).
+- **`google/vit-base-patch16-224`** (Google, [Hugging Face](https://huggingface.co/google/vit-base-patch16-224)) — Apache-2.0. Used as the pretrained ViT backbone (`src/models/components/backbone.py`, model configs).
+- **EuroSat-RGB-Classifiers normalization/baseline reference** ([chathumal93/EuroSat-RGB-Classifiers](https://github.com/chathumal93/EuroSat-RGB-Classifiers)) — MIT License. Used for CM93 mean/std normalization values and as a baseline reference (`src/data/components/dataset.py`).
+- **lightning-hydra-template** ([ashleve/lightning-hydra-template](https://github.com/ashleve/lightning-hydra-template)) — MIT License. Used as the project scaffold/reference for training/utilities structure (`src/train.py`, `src/utils/*`).
