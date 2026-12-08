@@ -12,7 +12,7 @@
 <details open>
 <summary>EuroSAT RGB samples</summary>
 
-![EuroSAT RGB samples: AnnualCrop, Forest, SeaLake](assets/eurosat_samples.png)
+![EuroSAT RGB samples: AnnualCrop, Forest, SeaLake](assets/samples_latents.png)
 
 </details>
 
